@@ -2,6 +2,16 @@
 
 This project generates Opentrons pooling, normalization, and cherry-picking protocols.
 
+## Quickstart
+
+```bash
+conda env create -f environment.yml
+conda activate robot-protocols
+python -m pooling.main --csv-file pooling_example_input.csv --base-name my_pool --simulate-run no
+python -m normalization.main --dna-file normalization_example_dna_column.csv --data-format dna_column --base-name my_norm --simulate-run no
+python -m cherry_picking.main --base-name my_cherry --sample-vol 9 --excel-file no --simulate-run no --write-readme yes
+```
+
 ## Project structure
 
 Main robot functions are organized in subdirectories:
