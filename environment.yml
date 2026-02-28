@@ -1,0 +1,10 @@
+name: robot-protocols
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pandas=2.2.*
+  - openpyxl
+  - pip
+  - pip:
+      - opentrons>=7,<8

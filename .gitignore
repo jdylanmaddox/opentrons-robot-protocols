@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+pooling/output_files/*
+normalization/output_files/*
+cherry_picking/output_files/*

@@ -1,0 +1,4 @@
+plate_num,plate_well,concentration,sample_name
+1,A1,12.5,sample_001
+1,A2,8.3,sample_002
+1,A3,0.0,sample_003
