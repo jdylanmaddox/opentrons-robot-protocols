@@ -115,6 +115,7 @@ Example files included:
 - `normalization/input_files/normalization_example_dna_column.csv`
 - `normalization/input_files/normalization_example_plate_reader.csv`
 - `cherry_picking/input_files/source_csvs/1_cherry_picking_example.csv`
+- `cherry_picking/input_files/source_csvs/2_cherry_picking_example.csv`
 - `cherry_picking/input_files/source_excel/cherry_picking_example.xlsx`
 
 ## 5. Output
