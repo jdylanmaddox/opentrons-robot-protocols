@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+.pixi/*
+!.pixi/config.toml
 pooling/output_files/*
 normalization/output_files/*
 cherry_picking/output_files/*

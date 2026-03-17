@@ -1,15 +1,14 @@
-# Robot Protocols (Conda)
+# Robot Protocols (Pixi)
 
 This project generates Opentrons pooling, normalization, and cherry-picking protocols.
 
 ## Quickstart
 
 ```bash
-conda env create -f environment.yml
-conda activate robot-protocols
-python -m pooling.main --csv-file pooling_example_input.csv --base-name my_pool --simulate-run no
-python -m normalization.main --dna-file normalization_example_dna_column.csv --data-format dna_column --base-name my_norm --simulate-run no
-python -m cherry_picking.main --base-name my_cherry --sample-vol 9 --excel-file no --simulate-run no --write-readme yes
+pixi install
+pixi run pooling --csv-file pooling_example_input.csv --base-name my_pool --simulate-run no
+pixi run normalization --dna-file normalization_example_dna_column.csv --data-format dna_column --base-name my_norm --simulate-run no
+pixi run cherry-picking --base-name my_cherry --sample-vol 9 --excel-file no --simulate-run no --write-readme yes
 ```
 
 ## Project structure
@@ -33,16 +32,17 @@ cherry_picking/
   output_files/
 ```
 
-## 1. Install Conda
-Use Miniconda or Anaconda.
+## 1. Install Pixi
+Install Pixi from the official guide: <https://pixi.sh/latest/installation/>
 
-## 2. Create the environment
+## 2. Install the project environment
 From this folder:
 
 ```bash
-conda env create -f environment.yml
-conda activate robot-protocols
+pixi install
 ```
+
+Pixi will create the project environment under `.pixi/` in this repository.
 
 ## 3. Add your input CSV
 Put pooling CSVs into `pooling/input_files/`.
@@ -61,7 +61,7 @@ Required columns:
 ### Pooling
 
 ```bash
-python -m pooling.main \
+pixi run pooling \
   --csv-file pooling_example_input.csv \
   --base-name my_run \
   --ng-sample 150 \
@@ -78,7 +78,7 @@ The command runs preflight validation first and stops with a clear error if the 
 ### Normalization
 
 ```bash
-python -m normalization.main \
+pixi run normalization \
   --dna-file normalization_example_dna_column.csv \
   --data-format dna_column \
   --base-name norm_run \
@@ -93,7 +93,7 @@ python -m normalization.main \
 ### Cherry Picking
 
 ```bash
-python -m cherry_picking.main \
+pixi run cherry-picking \
   --base-name cherry_run \
   --sample-vol 9 \
   --source-plate-type nest_96_wellplate_100ul_pcr_full_skirt \
@@ -152,4 +152,4 @@ The script prints:
 - Tip counts and tip rack slot positions
 
 ## Share with lab users
-Zip this whole folder and distribute it. Lab users only need Conda plus this folder.
+Clone or download this repository, install Pixi, and run the workflow commands above.
