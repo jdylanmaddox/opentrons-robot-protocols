@@ -16,7 +16,7 @@ def run(ctx):
     ctx.set_rail_lights(True)
 
     # Load labware
-    plate_type = 'nest_96_wellplate_100ul_pcr_full_skirt'
+    plate_type = 'PLATE_TYPE_VARIABLE'
     source_plates = [ctx.load_labware(plate_type, str(slot), f'Source Plate {i+1}') for i, slot in enumerate(range(1, 7))]
 
     # Destination rack and tube mapping are generated from input volumes.

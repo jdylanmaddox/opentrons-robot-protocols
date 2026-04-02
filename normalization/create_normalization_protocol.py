@@ -3,6 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from run_output_utils import build_output_dir_name, build_output_name
+from simulation_utils import write_simulation_runlog
+
 
 def _well_order_96():
     rows = list("ABCDEFGH")
@@ -47,6 +50,8 @@ def create_normalization_protocol(
     sample_min=2.0,
     total_vol_min=25.0,
     final_con=5.0,
+    input_plate_type="nest_96_wellplate_100ul_pcr_full_skirt",
+    output_plate_type="nest_96_wellplate_100ul_pcr_full_skirt",
     low_con_add=0.0,
     tip_type="filtered",
     simulate_run="no",
@@ -69,7 +74,7 @@ def create_normalization_protocol(
 
     project_dir = Path(__file__).resolve().parent
     input_directory = project_dir / input_directory
-    output_directory = project_dir / output_directory
+    output_root = project_dir / output_directory
     template_path = project_dir / template_file
     dna_path = input_directory / dna_file
 
@@ -119,6 +124,9 @@ def create_normalization_protocol(
     plate_con["dna_ul"] = dna_ul
     plate_con["water_ul"] = water_ul
     plate_con["status"] = flags
+    output_plate_name = build_output_name(base_name)
+    output_directory = output_root / build_output_dir_name(base_name)
+    plate_con["output_plate_name"] = output_plate_name
     plate_con = plate_con.round(2)
 
     overages = plate_con[plate_con["status"] == "overage"].copy()
@@ -139,14 +147,14 @@ def create_normalization_protocol(
     total_p20_tips = int((water_rows["water_ul"] <= 20).sum() + (dna_rows["dna_ul"] <= 20).sum())
     total_p300_tips = int((water_rows["water_ul"] > 20).sum() + (dna_rows["dna_ul"] > 20).sum())
 
-    p20_slots = [11, 5]
+    p20_slots = [5, 11]
     p300_slots = [10]
     racks_needed_p20 = ceil(total_p20_tips / 96) if total_p20_tips else 0
     racks_needed_p300 = ceil(total_p300_tips / 96) if total_p300_tips else 0
 
     print("\nDeck layout:")
-    print("  Source plate -> slot 8")
-    print("  Normalization plate -> slot 9")
+    print(f"  Input plate ({input_plate_type}) -> slot 8")
+    print(f"  Output plate ({output_plate_type}) -> slot 9")
     print("  Water reservoir (50 mL) -> slot 6, well A1")
     print(f"  P20 tip racks -> slots {p20_slots if total_p20_tips else 'none'}")
     print(f"  P300 tip racks -> slots {p300_slots if total_p300_tips else 'none'}")
@@ -158,7 +166,9 @@ def create_normalization_protocol(
     overages.to_csv(output_directory / f"{base_name}_overages.csv", index=False)
     too_low.to_csv(output_directory / f"{base_name}_too_low.csv", index=False)
 
-    protocol_data = plate_con[["source_well", "destination_well", "dna_ul", "water_ul"]].to_csv(
+    protocol_data = plate_con[
+        ["source_well", "destination_well", "output_plate_name", "dna_ul", "water_ul"]
+    ].to_csv(
         index=False, sep="\t"
     )
 
@@ -167,6 +177,8 @@ def create_normalization_protocol(
 
     template_data = template_data.replace("NORMALIZATION_DATA", protocol_data)
     template_data = template_data.replace("NORMALIZATION_PROTOCOL_NAME", f"{base_name} Normalization")
+    template_data = template_data.replace("SOURCE_PLATE_TYPE_VARIABLE", input_plate_type)
+    template_data = template_data.replace("DEST_PLATE_TYPE_VARIABLE", output_plate_type)
     template_data = template_data.replace("TIP_TYPE_VARIABLE", tip_type)
     template_data = template_data.replace("RESERVOIR_WATER_VOLUME_UL", str(reservoir_water_vol))
 
@@ -174,9 +186,9 @@ def create_normalization_protocol(
     with open(protocol_path, "w") as protocol_file:
         protocol_file.write(template_data)
 
-    if simulate_run == "yes":
-        from opentrons.simulate import simulate, format_runlog
-
-        with open(protocol_path, "r") as protocol_file:
-            runlog, _bundle = simulate(protocol_file)
-            print(format_runlog(runlog))
+    simulation_path = output_directory / f"{base_name}_simulation.txt"
+    write_simulation_runlog(
+        protocol_path,
+        simulation_path,
+        print_to_screen=(simulate_run == "yes"),
+    )

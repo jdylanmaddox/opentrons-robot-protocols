@@ -13,8 +13,8 @@ metadata = {
 
 
 def run(ctx):
-    source_type = "nest_96_wellplate_100ul_pcr_full_skirt"
-    dest_type = "nest_96_wellplate_100ul_pcr_full_skirt"
+    source_type = "SOURCE_PLATE_TYPE_VARIABLE"
+    dest_type = "DEST_PLATE_TYPE_VARIABLE"
     reservoir_type = "opentrons_6_tuberack_nest_50ml_conical"
 
     source_plate = ctx.load_labware(source_type, "8", "source plate")

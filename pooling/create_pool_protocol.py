@@ -1,6 +1,8 @@
 from math import ceil
 from pathlib import Path
 
+from run_output_utils import build_output_dir_name, build_output_name
+from simulation_utils import write_simulation_runlog
 from .validate_input import validate_input_csv
 
 
@@ -19,7 +21,7 @@ def create_pool_protocol(base_name='pooling_protocol',
     # Resolve paths from this file so users can run from any directory.
     project_dir = Path(__file__).resolve().parent
     input_directory = project_dir / input_directory
-    output_directory = project_dir / output_directory
+    output_root = project_dir / output_directory
     template_path = project_dir / template_file
     csv_path = input_directory / csv_file
 
@@ -129,7 +131,7 @@ def create_pool_protocol(base_name='pooling_protocol',
     # Print consolidated deck layout guidance.
     source_plate_slots = sorted(concentrations['plate_num'].unique().tolist())
     print("\nDeck layout:")
-    print(f"  Source plates -> slots {source_plate_slots}")
+    print(f"  Input plates ({plate_type}) -> slots {source_plate_slots}")
     for plate_slot in source_plate_slots:
         print(f"    Plate {plate_slot} -> deck slot {plate_slot}")
     print(f"  Pool tube rack (2 mL) -> slot 7")
@@ -137,20 +139,34 @@ def create_pool_protocol(base_name='pooling_protocol',
     print(f"  P20 tip racks -> slots {p20_slots if p20_slots else 'none'}")
     print(f"  P300 tip racks -> slots {p300_slots if p300_slots else 'none'}")
 
+    output_name = build_output_name(base_name)
+    output_directory = output_root / build_output_dir_name(base_name)
+    concentrations["output_name"] = output_name
+
     # Save processed data for protocol generation
     output_directory.mkdir(parents=True, exist_ok=True)
     concentrations.to_csv(output_directory / f'{base_name}_pooling_data.csv', index=False)
 
     # Format data for protocol
     formatted_data = concentrations[
-        ['plate_num', 'plate_well', 'concentration', 'sample_name', 'sample_vol', 'destination_tube']
+        [
+            'plate_num',
+            'plate_well',
+            'concentration',
+            'sample_name',
+            'sample_vol',
+            'output_name',
+            'destination_tube',
+        ]
     ]
 
     # Generate string representation for protocol
     protocol_data = formatted_data.to_csv(index=False, sep='\t')
 
+    protocol_path = output_directory / f'{base_name}_pooling_protocol.py'
+
     # Create the protocol file
-    with open(output_directory / f'{base_name}_pooling_protocol.py', 'w') as protocol_file:
+    with open(protocol_path, 'w') as protocol_file:
         # Read the template
         with open(template_path, 'r') as template:
             template_data = template.read()
@@ -169,9 +185,9 @@ def create_pool_protocol(base_name='pooling_protocol',
         # Write the modified protocol to the output file
         protocol_file.write(template_data)
 
-    # Optionally simulate the protocol
-    if simulate_run == 'yes':
-        from opentrons.simulate import simulate, format_runlog
-        with open(output_directory / f'{base_name}_pooling_protocol.py', 'r') as protocol_file:
-            runlog, _bundle = simulate(protocol_file)
-            print(format_runlog(runlog))
+    simulation_path = output_directory / f'{base_name}_simulation.txt'
+    write_simulation_runlog(
+        protocol_path,
+        simulation_path,
+        print_to_screen=(simulate_run == 'yes'),
+    )
