@@ -1,5 +1,5 @@
 from opentrons import protocol_api
-import pandas as pd
+import csv
 from io import StringIO
 from textwrap import dedent
 
@@ -37,8 +37,8 @@ def run(ctx):
 NORMALIZATION_DATA
 """
     ).strip()
-    norm_data = pd.read_csv(StringIO(data), sep="\t")
-    norm_data.columns = norm_data.columns.str.strip()
+    reader = csv.DictReader(StringIO(data), delimiter="\t")
+    norm_data = [{k.strip(): v.strip() for k, v in raw_row.items()} for raw_row in reader]
 
     reservoir_water_vol = float("RESERVOIR_WATER_VOLUME_UL")
     ctx.pause(
@@ -49,11 +49,11 @@ NORMALIZATION_DATA
         return p20 if volume <= 20 else p300
 
     # Add water first.
-    for row in norm_data.itertuples(index=False):
-        vol_w = float(getattr(row, "water_ul"))
+    for row in norm_data:
+        vol_w = float(row["water_ul"])
         if vol_w <= 0:
             continue
-        dest = destination_plate.wells_by_name()[getattr(row, "destination_well")]
+        dest = destination_plate.wells_by_name()[row["destination_well"]]
         pip = pick_pipette(vol_w)
         pip.pick_up_tip()
         pip.transfer(vol_w, water["A1"].bottom(2), dest.bottom(2), new_tip="never")
@@ -61,12 +61,12 @@ NORMALIZATION_DATA
         pip.drop_tip()
 
     # Add DNA sample.
-    for row in norm_data.itertuples(index=False):
-        vol_s = float(getattr(row, "dna_ul"))
+    for row in norm_data:
+        vol_s = float(row["dna_ul"])
         if vol_s <= 0:
             continue
-        src = source_plate.wells_by_name()[getattr(row, "source_well")]
-        dest = destination_plate.wells_by_name()[getattr(row, "destination_well")]
+        src = source_plate.wells_by_name()[row["source_well"]]
+        dest = destination_plate.wells_by_name()[row["destination_well"]]
         pip = pick_pipette(vol_s)
         pip.pick_up_tip()
         pip.transfer(vol_s, src, dest.bottom(2), new_tip="never")
