@@ -1,5 +1,5 @@
 from opentrons import protocol_api
-import pandas as pd
+import csv
 from io import StringIO
 from textwrap import dedent
 
@@ -42,8 +42,14 @@ def run(ctx):
     data = dedent("""
 POOLING_DATA
 """).strip()
-    pooling_data = pd.read_csv(StringIO(data), sep='\t')
-    pooling_data.columns = pooling_data.columns.str.strip()
+    reader = csv.DictReader(StringIO(data), delimiter='\t')
+    pooling_data = []
+    for raw_row in reader:
+        row = {k.strip(): v.strip() for k, v in raw_row.items()}
+        row['plate_num'] = int(row['plate_num'])
+        row['concentration'] = float(row['concentration'])
+        row['sample_vol'] = float(row['sample_vol'])
+        pooling_data.append(row)
 
     # Track available tips
     def check_and_replace_tips(pipette, tip_type):
@@ -57,14 +63,14 @@ POOLING_DATA
 
     # Pooling process
 
-    for row in pooling_data.itertuples(index=False):
-        if row.sample_vol == 0:
+    for row in pooling_data:
+        if row['sample_vol'] == 0:
             continue  # Skip wells with 0 µL
-        plate_num = getattr(row, 'plate_num')
+        plate_num = row['plate_num']
         source_plate_idx = plate_num - 1  # Adjust for 0-based indexing
-        source_well = getattr(row, 'plate_well').upper()  # Ensure uppercase well name
-        volume = getattr(row, 'sample_vol')
-        destination_tube_name = getattr(row, 'destination_tube')
+        source_well = row['plate_well'].upper()  # Ensure uppercase well name
+        volume = row['sample_vol']
+        destination_tube_name = row['destination_tube']
         destination_tube = destination_rack.wells_by_name()[destination_tube_name]
 
         source = source_plates[source_plate_idx].wells_by_name()[source_well]
