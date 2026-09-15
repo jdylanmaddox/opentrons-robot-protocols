@@ -48,16 +48,24 @@ NORMALIZATION_DATA
     def pick_pipette(volume):
         return p20 if volume <= 20 else p300
 
-    # Add water first.
+    # Add water first. One tip per pipette for the whole stage: the water tip only
+    # ever touches clean reservoir water and destination wells that hold nothing but
+    # water, so there is no sample to carry over. At most two tips total here, the
+    # p20 for volumes <= 20 uL and the p300 for anything larger.
+    water_pipettes_with_tip = []
     for row in norm_data:
         vol_w = float(row["water_ul"])
         if vol_w <= 0:
             continue
         dest = destination_plate.wells_by_name()[row["destination_well"]]
         pip = pick_pipette(vol_w)
-        pip.pick_up_tip()
+        if pip not in water_pipettes_with_tip:
+            pip.pick_up_tip()
+            water_pipettes_with_tip.append(pip)
         pip.transfer(vol_w, water["A1"].bottom(2), dest.bottom(2), new_tip="never")
         pip.blow_out(dest.top(-2))
+
+    for pip in water_pipettes_with_tip:
         pip.drop_tip()
 
     # Add DNA sample.

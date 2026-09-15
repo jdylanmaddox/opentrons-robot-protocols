@@ -144,8 +144,11 @@ def create_normalization_protocol(
 
     water_rows = plate_con[plate_con["water_ul"] > 0]
     dna_rows = plate_con[plate_con["dna_ul"] > 0]
-    total_p20_tips = int((water_rows["water_ul"] <= 20).sum() + (dna_rows["dna_ul"] <= 20).sum())
-    total_p300_tips = int((water_rows["water_ul"] > 20).sum() + (dna_rows["dna_ul"] > 20).sum())
+    # The water stage reuses one tip per pipette, so it costs at most one tip each.
+    water_p20_tips = int(bool((water_rows["water_ul"] <= 20).any()))
+    water_p300_tips = int(bool((water_rows["water_ul"] > 20).any()))
+    total_p20_tips = water_p20_tips + int((dna_rows["dna_ul"] <= 20).sum())
+    total_p300_tips = water_p300_tips + int((dna_rows["dna_ul"] > 20).sum())
 
     p20_slots = [5, 11]
     p300_slots = [10]
